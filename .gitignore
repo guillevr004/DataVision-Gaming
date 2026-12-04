@@ -1,0 +1,69 @@
+# ==========================================
+# FRONTEND - React, TypeScript y Vite
+# ==========================================
+
+node_modules/
+dist/
+build/
+.cache/
+.vite/
+vite.config.*.timestamp-*
+*.tsbuildinfo
+
+# ==========================================
+# BACKEND - Python y FastAPI
+# ==========================================
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ==========================================
+# SEGURIDAD - Variables de entorno
+# ==========================================
+
+.env*
+!.env.example
+
+# ==========================================
+# LOGS Y ARCHIVOS TEMPORALES
+# ==========================================
+
+*-debug.log*
+logs/
+*.log
+.tmp-*
+*.tmp
+
+# ==========================================
+# FIGMA Y HERRAMIENTAS DE IA
+# ==========================================
+
+.figma/design-context/
+.claude-replay.*
+.plugins/
+.opencode-skills/
+
+# ==========================================
+# SISTEMA OPERATIVO Y EDITORES
+# ==========================================
+
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Archivos heredados de Figma Make
+.figma/
+AGENTS.md
+CLAUDE.md
+
+# Copia de seguridad local
+/docs/App-original.txt

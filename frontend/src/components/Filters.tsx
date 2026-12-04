@@ -1,0 +1,7 @@
+import type { ReactNode } from 'react'
+import { Icon } from './Icon'
+
+export function Filters({ year, setYear, genre, setGenre, platform, setPlatform }: { year: string; setYear: (v:string)=>void; genre: string; setGenre:(v:string)=>void; platform:string; setPlatform:(v:string)=>void }) {
+  const Select = ({label,value,set,children}:{label:string;value:string;set:(v:string)=>void;children:ReactNode}) => <label className="select"><span>{label}</span><select value={value} onChange={e=>set(e.target.value)}>{children}</select><Icon name="chevron" size={13}/></label>
+  return <div className="filters"><div><Icon name="filter" size={15}/><b>FILTROS</b></div><Select label="AÑO" value={year} set={setYear}><option>Todos</option><option>2000–2005</option><option>2006–2010</option><option>2011–2016</option></Select><Select label="GÉNERO" value={genre} set={setGenre}><option>Todos</option><option>Acción</option><option>Deportes</option><option>Rol</option></Select><Select label="PLATAFORMA" value={platform} set={setPlatform}><option>Todas</option><option>Wii</option><option>PlayStation</option><option>Xbox</option></Select><button onClick={()=>{setYear('Todos');setGenre('Todos');setPlatform('Todas')}}><Icon name="refresh" size={14}/> Restablecer</button></div>
+}
