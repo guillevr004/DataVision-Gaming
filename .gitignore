@@ -67,3 +67,5 @@ CLAUDE.md
 
 # Copia de seguridad local
 /docs/App-original.txt
+# Local datasets
+/backend/data/*.csv
