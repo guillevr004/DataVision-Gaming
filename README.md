@@ -6,193 +6,89 @@ DataVision Gaming es una plataforma de análisis y visualización de datos hist�
 
 Su objetivo es facilitar la interpretación de grandes volúmenes de información mediante gráficos interactivos, indicadores de rendimiento y herramientas de análisis exploratorio.
 
-## 🌐 Proyecto desplegado
+## MVP local
 
-- Aplicación: https://datavision-gaming.netlify.app
-- Repositorio: https://github.com/guillevr004/DataVision-Gaming
+Entra con **Explorar demo**. En **Importar datos** elige un CSV o carga el ejemplo. Revisa las primeras diez filas, pasa a **Procesamiento**, ajusta las opciones y pulsa **Aplicar limpieza**. Comprueba las filas finales antes de **Guardar en MySQL**. Cada guardado crea una versión independiente.
 
-## 🚀 Funcionalidades
+En el dashboard, análisis e informes puedes seleccionar versiones por ID y filtrar por año, género y plataforma. Las ventas se expresan en millones de unidades. El ranking agrupa por título entre plataformas. **Descargar CSV** exporta indicadores, filtros, ID y rankings en UTF-8.
 
-- Pantalla de inicio de sesión y acceso al modo demostración.
-- Dashboard con indicadores de ventas globales.
-- Interfaz de importación de datasets.
-- Simulación de limpieza y procesamiento de datos.
-- Visualización mediante gráficos de líneas, barras y distribución.
-- Filtros por año, género y plataforma.
-- Ranking histórico de videojuegos.
-- Asistente conversacional DataVision AI en modo simulación.
-- Historial de informes y simulación de exportación CSV y PDF.
-- Sistema de diseño Yellow Matrix Edition.
-- Efectos visuales configurables y navegación lateral.
+## Arquitectura
 
-## 🛠️ Tecnologías utilizadas
+- `frontend/src` usa React, TypeScript, Tailwind CSS y Vite. El contexto Workspace mantiene archivo, opciones, versión y filtros durante la sesión. Los servicios envían FormData y reciben JSON.
+- `backend/app` usa FastAPI y Uvicorn. Los routers delegan importación, limpieza y agregaciones en servicios de pandas. SQLAlchemy y PyMySQL almacenan cada versión en datasets y sus filas en video_game_sales dentro de una transacción.
+- Vite reenvía /api a http://127.0.0.1:8000. Para conectar directamente, la variable opcional VITE_API_URL admite http://127.0.0.1:8000. Reinicia Vite al cambiarla. Las variables VITE_ son públicas.
 
-### Frontend
+## Instalación en Windows
 
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- CSS
-- pnpm
+Usa Python 3.13, Node.js 24, pnpm y MySQL local. Desde un cliente MySQL con permisos de creación ejecuta una vez lo siguiente.
 
-### Tecnologías previstas para futuras versiones
+~~~sql
+CREATE DATABASE IF NOT EXISTS datavision_gaming CHARACTER SET utf8mb4;
+~~~
 
-- Python
-- FastAPI
-- PostgreSQL
-- Pandas
-- NumPy
-- Scikit-learn
-- Integración con servicios de inteligencia artificial.
+En PowerShell desde la raíz del repositorio prepara el backend.
 
-### Herramientas de desarrollo y despliegue
+~~~powershell
+Set-Location backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+~~~
 
-- Figma Make
-- Visual Studio Code
-- Git
-- GitHub
-- Netlify
+Completa backend/.env con valores locales. Usa una cuenta con acceso a la base y permiso CREATE para inicializar las tablas. Mantén las credenciales fuera del repositorio.
 
-## 📁 Estructura del proyecto
+~~~dotenv
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=datavision_gaming
+DB_USER=
+DB_PASSWORD=
+~~~
 
-```text
-DataVision-Gaming/
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── data/
-│   │   ├── layouts/
-│   │   ├── pages/
-│   │   ├── types/
-│   │   ├── App.tsx
-│   │   ├── index.css
-│   │   └── main.tsx
-│   ├── package.json
-│   ├── pnpm-lock.yaml
-│   ├── tsconfig.json
-│   └── vite.config.ts
-├── .gitattributes
-├── .gitignore
-└── README.md
-```
+Inicializa las tablas ausentes e inicia la API desde backend.
 
-El frontend utiliza una arquitectura modular que separa los
-componentes reutilizables, las pantallas, los datos de
-demostración, los tipos y la estructura de navegación.
+~~~powershell
+.\.venv\Scripts\python.exe -c "from app.core.database import Base, engine; import app.models; Base.metadata.create_all(engine)"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+~~~
 
-## ⚙️ Instalación y ejecución
+En una segunda terminal desde la raíz inicia el frontend.
 
-### Requisitos previos
-
-- Node.js 22.12 o superior compatible con Vite 8.
-- pnpm.
-- Git.
-
-### 1. Clonar el repositorio
-
-```bash
-git clone https://github.com/guillevr004/DataVision-Gaming.git
-```
-
-### 2. Acceder al frontend
-
-```bash
-cd DataVision-Gaming/frontend
-```
-
-### 3. Instalar las dependencias
-
-```bash
-pnpm install
-```
-
-### 4. Ejecutar el servidor de desarrollo
-
-```bash
+~~~powershell
+Set-Location frontend
+pnpm install --frozen-lockfile
 pnpm run dev
-```
+~~~
 
-Abrir en el navegador:
+Abre [la aplicación](http://localhost:8443) o [la documentación de la API](http://127.0.0.1:8000/docs). Si falla la conexión, comprueba /health y /datasets/ en la API y /api/health en Vite. La salud de FastAPI por sí sola no comprueba MySQL.
 
-http://localhost:8443
+## Datos y limpieza
 
-### 5. Verificar TypeScript
+Para habilitar el ejemplo coloca [Video Game Sales de Kaggle](https://www.kaggle.com/datasets/gregorut/videogamesales) en backend/data/vgsales.csv. El CSV se mantiene fuera de Git. Usa UTF-8, separador coma y estas columnas.
 
-```bash
+~~~csv
+Rank,Name,Platform,Year,Genre,Publisher,NA_Sales,EU_Sales,JP_Sales,Other_Sales,Global_Sales
+~~~
+
+La validación convierte números inválidos en nulos, después se eliminan filas incompletas y duplicados exactos según los interruptores. Al guardar se repiten las mismas operaciones sobre el archivo original. Nombre y plataforma son obligatorios. Solo se almacenan las once columnas indicadas. Con el ejemplo de 16.598 filas y las tres opciones activas quedan 16.291. Si conservas nulos, las sumas omiten valores ausentes y los grupos omiten filas sin la categoría correspondiente.
+
+## Verificación
+
+Con ambos servidores activos, desde la raíz ejecuta las pruebas de integración de solo lectura y la compilación.
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -m unittest discover -s backend/tests -v
+Set-Location frontend
+node --test tests/export.test.mjs
 pnpm exec tsc --noEmit
-```
-
-### 6. Generar la compilación de producción
-
-```bash
 pnpm run build
-```
+~~~
 
-Los archivos compilados se generan en la carpeta `dist`.
+Para comprobar los filtros sobre el ejemplo limpio, selecciona Wii, Sports y 2006. Deben aparecer 4 registros y 84,03 millones en el informe.
 
-## 📊 Dataset de referencia
+## Limitaciones
 
-El proyecto toma como referencia el dataset histórico
-Video Game Sales, disponible en Kaggle.
-
-La información de demostración representa aproximadamente
-16.598 registros de videojuegos e incluye variables como:
-
-- Nombre del videojuego.
-- Plataforma.
-- Año de lanzamiento.
-- Género.
-- Editorial.
-- Ventas regionales.
-- Ventas globales.
-
-## 🎨 Diseño visual
-
-Yellow Matrix Edition combina una estética tecnológica
-con elementos de visualización analítica.
-
-- Color principal: #FFE600.
-- Fondo principal: #080808.
-- Tipografías: Orbitron, Inter y JetBrains Mono.
-- Efectos visuales inspirados en Matrix.
-- Componentes reutilizables y consistentes.
-
-## ☁️ Despliegue
-
-El frontend está desplegado en Netlify y conectado al
-repositorio de GitHub mediante la rama main.
-
-Configuración:
-
-- Base directory: frontend
-- Build command: pnpm run build
-- Publish directory: dist
-- Production branch: main
-
-Las actualizaciones de la rama principal generan
-automáticamente nuevos despliegues.
-
-## 🔒 Seguridad y control de versiones
-
-El proyecto incluye un archivo .gitignore para excluir
-dependencias, archivos temporales, variables de entorno
-y archivos generados durante la compilación.
-
-## 📌 Estado actual del proyecto
-
-El frontend se encuentra implementado, modularizado,
-compilado y desplegado correctamente.
-
-Esta versión académica utiliza datos de demostración.
-La autenticación, el procesamiento de datasets, las
-respuestas de inteligencia artificial y la exportación
-de informes son simulaciones.
-
-El backend, la persistencia de datos y la integración
-real de inteligencia artificial se incorporarán en
-futuras etapas de desarrollo.
+Uso local y acceso demo sin autenticación. El archivo en memoria se pierde al recargar o salir. Las versiones guardadas permanecen en MySQL. El bloqueo de clics repetidos opera en la sesión, volver a importar permite crear otra versión. El navegador admite hasta 50 MB y la API procesa los datos en memoria. El informe exporta agregados y los diez primeros juegos y editoras. La distribución estática requiere configurar una API o un proxy por separado.
 
 ## 👨‍💻 Autor
 

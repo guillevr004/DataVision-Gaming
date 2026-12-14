@@ -1,9 +1,10 @@
 import pandas as pd
+from .cleaning_service import read_sales
 from typing import BinaryIO
 
 
 def analyze_csv(file: BinaryIO) -> dict:
-    df = pd.read_csv(file)
+    df = read_sales(file)
 
     preview = df.head(10).astype(object)
     preview = preview.where(pd.notna(preview), None)

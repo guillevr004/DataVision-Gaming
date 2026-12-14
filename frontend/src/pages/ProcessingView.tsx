@@ -1,24 +1,140 @@
-import { useState } from 'react'
-import type { View, IconName } from '../types'
-import { Icon } from '../components/Icon'
-import { Badge } from '../components/Badge'
-import { Kpi } from '../components/Kpi'
-import { Card } from '../components/Card'
-import { Button } from '../components/Button'
-import { DataTable } from '../components/DataTable'
+import { useWorkspace } from "../layouts/Workspace";
+import type { View, IconName } from "../types";
+import { Icon } from "../components/Icon";
+import { Badge } from "../components/Badge";
+import { Kpi } from "../components/Kpi";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
+import { DataTable } from "../components/DataTable";
 
-export function ProcessingView({ go }: { go:(v:View)=>void }) {
-  const [cleaned,setCleaned]=useState(false), [missing,setMissing]=useState(true), [duplicates,setDuplicates]=useState(true), [validate,setValidate]=useState(true)
-  return <div className="view processing-view">
-    <div className="status-strip"><div><Icon name="database"/><span><small>DATASET ACTIVO</small><b>vgsales_historical.csv</b></span></div><Badge tone={cleaned?'success':'yellow'}>{cleaned?'LIMPIO':'PENDIENTE DE LIMPIEZA'}</Badge><div><span><small>INTEGRIDAD</small><b>{cleaned?'100%':'96.8%'}</b></span><em><i style={{width:cleaned?'100%':'96.8%'}}/></em></div></div>
-    <div className="kpi-grid processing-kpis"><Kpi icon="table" label="TOTAL DE REGISTROS" value={cleaned?'16.532':'16.598'} detail={cleaned?'Registros finales':'Datos originales'}/><Kpi icon="x" label="VALORES FALTANTES" value={cleaned?'0':'271'} detail={cleaned?'Corregidos':'1.63% del total'}/><Kpi icon="layers" label="DUPLICADOS" value={cleaned?'0':'66'} detail={cleaned?'Eliminados':'0.40% del total'}/><Kpi icon="sliders" label="TIPOS DE VARIABLES" value="4" detail="Numérico · Texto · Año"/></div>
-    <div className="process-grid">
-      <Card title="ACCIONES DE LIMPIEZA"><div className="clean-actions">
-        {[{i:'trash' as IconName,t:'Eliminar duplicados',d:'Se detectaron 66 filas idénticas',v:duplicates,set:setDuplicates},{i:'wand' as IconName,t:'Tratar valores faltantes',d:'Imputar año por mediana del género',v:missing,set:setMissing},{i:'check' as IconName,t:'Validar columnas',d:'Comprobar tipos y rangos permitidos',v:validate,set:setValidate}].map(x=><div key={x.t}><span><Icon name={x.i}/></span><div><b>{x.t}</b><small>{x.d}</small></div><button className={`switch ${x.v?'on':''}`} onClick={()=>x.set(!x.v)}><i/></button></div>)}
-      </div><Button className="full" icon="spark" onClick={()=>setCleaned(true)}>APLICAR LIMPIEZA</Button></Card>
-      <Card title="ANTES Y DESPUÉS"><div className="comparison"><div><span>ESTADO ORIGINAL</span><b>96.8<small>%</small></b><em><i style={{width:'96.8%'}}/></em><p><i className="error-dot"/>337 incidencias detectadas</p></div><Icon name="arrow"/><div className={cleaned?'done':''}><span>RESULTADO ESTIMADO</span><b>{cleaned?'100':'99.9'}<small>%</small></b><em><i style={{width:cleaned?'100%':'99.9%'}}/></em><p><i/>Dataset listo para análisis</p></div></div></Card>
+export function ProcessingView({ go }: { go: (v: View) => void }) {
+  const { file, dataset, options, clean, saved, busy, error, toggle, process, save, select } =
+    useWorkspace();
+  if (!file || !dataset)
+    return (
+      <Card title="SIN ARCHIVO">
+        <Button disabled={!!busy} onClick={() => go("import")}>
+          {busy || "IMPORTAR CSV"}
+        </Button>
+      </Card>
+    );
+  const stats = clean?.after ?? dataset;
+  const actions = [
+    { key: "remove_duplicates", i: "trash", t: "Eliminar duplicados", d: "Quitar filas idénticas" },
+    {
+      key: "remove_missing",
+      i: "wand",
+      t: "Eliminar faltantes",
+      d: "Quitar filas con valores nulos",
+    },
+    {
+      key: "validate_types",
+      i: "check",
+      t: "Validar números",
+      d: "Convertir rangos, años o ventas inválidos en nulos",
+    },
+  ] as const;
+  return (
+    <div className="view processing-view">
+      <div className="status-strip">
+        <div>
+          <Icon name="database" />
+          <span>
+            <small>ARCHIVO EN PROCESO</small>
+            <b>{file.name}</b>
+          </span>
+        </div>
+        <Badge tone={clean ? "success" : "yellow"}>
+          {busy || (saved ? "GUARDADO #" + saved : clean ? "PROCESADO" : "PENDIENTE")}
+        </Badge>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <div className="kpi-grid processing-kpis">
+        {(
+          [
+            ["table", "REGISTROS", stats.rows],
+            ["x", "VALORES NULOS", stats.missing_values],
+            ["layers", "DUPLICADOS", stats.duplicate_rows],
+            ["sliders", "COLUMNAS", dataset.columns],
+          ] as const
+        ).map(([icon, label, n]) => (
+          <Kpi
+            key={label}
+            icon={icon}
+            label={label}
+            value={n.toLocaleString("es-CO")}
+            detail={clean ? "Resultado" : "Original"}
+          />
+        ))}
+      </div>
+      <div className="process-grid">
+        <Card title="ACCIONES DE LIMPIEZA">
+          <div className="clean-actions">
+            {actions.map((x) => (
+              <div key={x.key}>
+                <span>
+                  <Icon name={x.i} />
+                </span>
+                <div>
+                  <b>{x.t}</b>
+                  <small>{x.d}</small>
+                </div>
+                <button
+                  role="switch"
+                  aria-label={x.t}
+                  aria-checked={options[x.key]}
+                  disabled={!!busy || !!saved}
+                  className={options[x.key] ? "switch on" : "switch"}
+                  onClick={() => toggle(x.key)}
+                >
+                  <i />
+                </button>
+              </div>
+            ))}
+          </div>
+          <Button className="full" icon="sliders" disabled={!!busy || !!saved} onClick={process}>
+            APLICAR LIMPIEZA
+          </Button>
+        </Card>
+        <Card title="ANTES Y DESPUÉS">
+          <div className="comparison">
+            <div>
+              <span>FILAS ORIGINALES</span>
+              <b>{dataset.rows}</b>
+              <p>{dataset.missing_values} valores nulos</p>
+            </div>
+            <Icon name="arrow" />
+            <div className={clean ? "done" : ""}>
+              <span>FILAS FINALES</span>
+              <b>{clean?.after.rows ?? "—"}</b>
+              <p>{clean ? clean.rows_removed + " filas eliminadas" : "Aplica la limpieza"}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+      <Card title="VISTA PREVIA · PRIMERAS 10 FILAS">
+        <DataTable rows={clean?.preview ?? dataset.preview} />
+      </Card>
+      <div className="page-actions">
+        <Button variant="ghost" onClick={() => go("import")}>
+          VOLVER A IMPORTACIÓN
+        </Button>
+        {saved ? (
+          <Button
+            icon="chart"
+            onClick={() => {
+              select(saved);
+              go("analysis");
+            }}
+          >
+            ANALIZAR #{saved}
+          </Button>
+        ) : (
+          <Button icon="database" disabled={!clean?.after.rows || !!busy} onClick={save}>
+            {busy || "GUARDAR EN MYSQL"}
+          </Button>
+        )}
+      </div>
     </div>
-    <Card title="INSPECCIÓN DE DATOS" action={<div className="tabs"><button className="active">DATOS</button><button>INCIDENCIAS <span>{cleaned?0:337}</span></button><button>VARIABLES</button></div>}><DataTable compact/></Card>
-    <div className="page-actions"><Button variant="ghost" onClick={()=>go('import')}>VOLVER A IMPORTACIÓN</Button><Button icon="chart" disabled={!cleaned} onClick={()=>go('analysis')}>ANALIZAR DATOS</Button></div>
-  </div>
+  );
 }

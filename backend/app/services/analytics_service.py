@@ -46,6 +46,18 @@ def analyze_sales(file: BinaryIO) -> dict:
     df = df.dropna(subset=required_columns)
     df = df.drop_duplicates()
 
+    return summarize(df)
+
+
+def summarize(df, platform=None, genre=None, year=None):
+    options = {}
+    for key, col in (("platform", "Platform"), ("genre", "Genre"), ("year", "Year")):
+        options[key] = [str(int(v)) if key == "year" else str(v)
+                        for v in sorted(df[col].dropna().unique())]
+    for col, value in (("Platform", platform), ("Genre", genre), ("Year", year)):
+        if value is not None:
+            df = df[df[col] == value]
+
     sales_by_platform = (
         df.groupby("Platform")["Global_Sales"]
         .sum()
@@ -82,6 +94,7 @@ def analyze_sales(file: BinaryIO) -> dict:
     )
 
     return {
+        "options": options,
         "summary": {
             "total_records": len(df),
             "total_games": int(df["Name"].nunique()),
